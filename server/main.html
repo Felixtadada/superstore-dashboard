@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Superstore Dashboard</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem; background: #f8fafc; color: #0f172a; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-top: 1.5rem; }
+    .card { background: #fff; padding: 1.25rem; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    .label { font-size: 0.85rem; color: #64748b; }
+    .value { font-size: 1.75rem; font-weight: 700; margin-top: 0.35rem; }
+    #status { margin-top: 1rem; font-size: 0.9rem; color: #475569; }
+  </style>
+</head>
+<body>
+  <h1>Superstore Dashboard</h1>
+  <div class="grid">
+    <div class="card"><div class="label">Total Orders</div><div class="value" id="orders">—</div></div>
+    <div class="card"><div class="label">Total Sales</div><div class="value" id="sales">—</div></div>
+    <div class="card"><div class="label">Total Profit</div><div class="value" id="profit">—</div></div>
+  </div>
+  <div id="status">Loading summary...</div>
+
+  <script>
+    fetch("/api/summary")
+      .then(res => res.json())
+      .then(data => {
+        if (data.error) throw new Error(data.error);
+        document.getElementById("orders").textContent = Number(data.total_orders).toLocaleString();
+        document.getElementById("sales").textContent = "$" + Number(data.total_sales).toLocaleString();
+        document.getElementById("profit").textContent = "$" + Number(data.total_profit).toLocaleString();
+        document.getElementById("status").textContent = "Live data loaded from MySQL.";
+      })
+      .catch(err => {
+        document.getElementById("status").textContent = "Error: " + err.message;
+      });
+  </script>
+</body>
+</html>
