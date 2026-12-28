@@ -226,8 +226,8 @@
 
       try {
         const [healthRes, summaryRes] = await Promise.all([
-          fetch("/api/health"),
-          fetch("/api/summary"),
+          fetch("/api/health", { cache: "no-store" }),
+          fetch("/api/summary", { cache: "no-store" }),
         ]);
 
         if (!healthRes.ok || !summaryRes.ok) {
@@ -251,4 +251,15 @@
         document.getElementById("totalOrders").textContent = fmtNumber(data.total_orders);
         document.getElementById("totalQuantities").textContent = fmtNumber(data.total_quantities);
       } catch (err) {
-        statusDot.className
+        statusDot.className = "status-dot offline";
+        statusText.textContent = "Disconnected";
+        errorBanner.textContent = `Failed to load dashboard data: ${err.message}`;
+        errorBanner.style.display = "block";
+      }
+    }
+
+    document.getElementById("refreshBtn").addEventListener("click", loadDashboard);
+    loadDashboard();
+  </script>
+</body>
+</html>
