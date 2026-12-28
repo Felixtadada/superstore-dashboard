@@ -174,47 +174,6 @@ app.get("/api/queries", async (req, res) => {
           fallback: ["c.customer_ID", "c.customer_name", "c.segment"],
         });
 
-        const params = [
-          ...filter.params,
-          startDate,
-          startDate,
-          endDate,
-          endDate,
-          category,
-          category,
-          safeLimit,
-        ];
-
-        if (searchBy === "order_id" && search) {
-          const [rows] = await pool.query(
-            `
-            SELECT
-              c.customer_ID,
-              c.customer_name,
-              c.segment,
-              COUNT(DISTINCT o.Order_ID) AS order_count,
-              ROUND(COALESCE(SUM(oi.Sales), 0), 2) AS total_sales,
-              ROUND(COALESCE(SUM(oi.Profits), 0), 2) AS total_profit
-            FROM customer c
-            JOIN orders o ON o.customer_ID = c.customer_ID
-            LEFT JOIN order_item oi ON oi.Order_ID = o.Order_ID
-            WHERE ${filter.sql}
-              AND (? = '' OR o.Order_Date >= ?)
-              AND (? = '' OR o.Order_Date <= DATE_ADD(?, INTERVAL 1 DAY))
-              AND (? = '' OR EXISTS (
-                SELECT 1 FROM order_item oi2
-                JOIN product p2 ON p2.Product_ID = oi2.Product_ID
-                WHERE oi2.Order_ID = o.Order_ID AND p2.category = ?
-              ))
-            GROUP BY c.customer_ID, c.customer_name, c.segment
-            ORDER BY total_sales DESC
-            LIMIT ?
-            `,
-            params
-          );
-          return res.json(rows);
-        }
-
         const [rows] = await pool.query(
           `
           SELECT
@@ -239,7 +198,7 @@ app.get("/api/queries", async (req, res) => {
           ORDER BY total_sales DESC
           LIMIT ?
           `,
-          params
+          [...filter.params, startDate, startDate, endDate, endDate, category, category, safeLimit]
         );
         return res.json(rows);
       }
@@ -278,14 +237,6 @@ app.get("/api/queries", async (req, res) => {
       }
 
       case "order-details": {
-        const filter = buildSearchFilter(searchBy, search, like, {
-          customerId: "c.customer_ID",
-          orderId: "o.Order_ID",
-          category: "p.category",
-          fallback: ["o.Order_ID", "c.customer_ID", "c.customer_name", "l.City", "l.Region"],
-        });
-
-       case "order-details": {
         const filter = buildSearchFilter(searchBy, search, like, {
           customerId: "c.customer_ID",
           orderId: "o.Order_ID",
