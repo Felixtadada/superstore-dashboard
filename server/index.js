@@ -187,10 +187,11 @@ app.get("/api/queries", async (req, res) => {
           JOIN orders o ON o.customer_ID = c.customer_ID
           LEFT JOIN order_item oi ON oi.Order_ID = o.Order_ID
           WHERE ${filter.sql}
-            AND (? = '' OR o.Order_Date >= ?)
-            AND (? = '' OR o.Order_Date <= DATE_ADD(?, INTERVAL 1 DAY))
+            AND (? = '' OR DATE(o.Order_Date) >= ?)
+            AND (? = '' OR DATE(o.Order_Date) <= ?)
             AND (? = '' OR EXISTS (
-              SELECT 1 FROM order_item oi2
+              SELECT 1
+              FROM order_item oi2
               JOIN product p2 ON p2.Product_ID = oi2.Product_ID
               WHERE oi2.Order_ID = o.Order_ID AND p2.category = ?
             ))
@@ -358,6 +359,32 @@ app.get("/api/queries", async (req, res) => {
       }
 
       case "order-lookup": {
+        if (!search) {
+          const [rows] = await pool.query(
+            `
+            SELECT
+              o.Order_ID,
+              DATE_FORMAT(o.Order_Date, '%Y-%m-%d') AS Order_Date,
+              o.Ship_Mode,
+              c.customer_ID,
+              c.customer_name,
+              p.category,
+              p.sub_category,
+              oi.Quantities,
+              ROUND(oi.Sales, 2) AS Sales,
+              ROUND(oi.Profits, 2) AS Profits
+            FROM order_item oi
+            JOIN orders o ON o.Order_ID = oi.Order_ID
+            JOIN customer c ON c.customer_ID = o.customer_ID
+            JOIN product p ON p.Product_ID = oi.Product_ID
+            ORDER BY o.Order_Date DESC, oi.Row_ID
+            LIMIT ?
+            `,
+            [safeLimit]
+          );
+          return res.json(rows);
+        }
+
         const [resultSets] = await pool.query("CALL sp_get_order_details(?)", [search]);
         const rows = Array.isArray(resultSets[0]) ? resultSets[0] : [];
         return res.json(rows);
