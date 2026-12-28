@@ -18,10 +18,18 @@ const pool = mysql.createPool({
 function buildSearchFilter(searchBy, search, like, cols) {
   if (!search) return { sql: "1=1", params: [] };
   if (searchBy === "customer_id" && cols.customerId) {
-    return { sql: `${cols.customerId} LIKE ?`, params: [like] }; } if (searchBy === "order_id" && cols.orderId) { return { sql: `${cols.orderId} LIKE ?`, params: [like] };
+    return { sql: `${cols.customerId} LIKE ?`, params: [like] };
+  }
+  if (searchBy === "order_id" && cols.orderId) {
+    return { sql: `${cols.orderId} LIKE ?`, params: [like] };
   }
   if (searchBy === "category" && cols.category) {
-    return { sql: `${cols.category} LIKE ?`, params: [like] }; } const fallback = cols.fallback \vert{}\vert{} []; if (!fallback.length) return { sql: "1=1", params: [] }; return { sql: `(${fallback.map((col) => `${col} LIKE ?`).join(" OR ")})`,
+    return { sql: `${cols.category} LIKE ?`, params: [like] };
+  }
+  const fallback = cols.fallback || [];
+  if (!fallback.length) return { sql: "1=1", params: [] };
+  return {
+    sql: `(${fallback.map((col) => `${col} LIKE ?`).join(" OR ")})`,
     params: fallback.map(() => like),
   };
 }
