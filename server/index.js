@@ -56,3 +56,8 @@ const PORT = Number(process.env.PORT || 8080);
 app.listen(PORT, () => {
   console.log(`Server listening on ${PORT}`);
 });
+app.use(express.static(__dirname));
+
+app.get(["/", "/main.html"], (req, res) => {
+  res.sendFile(path.join(__dirname, "main.html"));
+});
