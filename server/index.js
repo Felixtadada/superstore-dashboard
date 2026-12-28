@@ -285,8 +285,179 @@ app.get("/api/queries", async (req, res) => {
           fallback: ["o.Order_ID", "c.customer_ID", "c.customer_name", "l.City", "l.Region"],
         });
 
+       case "order-details": {
+        const filter = buildSearchFilter(searchBy, search, like, {
+          customerId: "c.customer_ID",
+          orderId: "o.Order_ID",
+          category: "p.category",
+          fallback: ["o.Order_ID", "c.customer_ID", "c.customer_name", "l.City", "l.Region"],
+        });
+
         const [rows] = await pool.query(
           `
           SELECT
             o.Order_ID,
-            DATE_FORMAT(o.Order_Date, '%Y
+            DATE_FORMAT(o.Order_Date, '%Y-%m-%d') AS Order_Date,
+            o.Ship_Mode,
+            c.customer_ID,
+            c.customer_name,
+            l.City,
+            l.State,
+            l.Region,
+            p.category,
+            p.sub_category,
+            oi.Quantities,
+            ROUND(oi.Sales, 2) AS Sales,
+            ROUND(oi.Profits, 2) AS Profits
+          FROM order_item oi
+          JOIN orders o ON o.Order_ID = oi.Order_ID
+          JOIN customer c ON c.customer_ID = o.customer_ID
+          JOIN product p ON p.Product_ID = oi.Product_ID
+          LEFT JOIN location l ON l.Location_ID = o.Location_ID
+          WHERE ${filter.sql}
+            AND (? = '' OR p.category = ?)
+          ORDER BY o.Order_Date DESC, oi.Row_ID
+          LIMIT ?
+          `,
+          [...filter.params, category, category, safeLimit]
+        );
+        return res.json(rows);
+      }
+
+      case "category-sales": {
+        const effectiveCategory = searchBy === "category" && search ? search : category;
+        const [rows] = await pool.query(
+          `
+          SELECT
+            p.category,
+            COUNT(DISTINCT o.Order_ID) AS order_count,
+            COUNT(*) AS line_items,
+            SUM(oi.Quantities) AS total_units,
+            ROUND(SUM(oi.Sales), 2) AS total_sales,
+            ROUND(SUM(oi.Profits), 2) AS total_profit,
+            ROUND(SUM(oi.Profits) / NULLIF(SUM(oi.Sales), 0) * 100, 2) AS margin_pct
+          FROM order_item oi
+          JOIN product p ON p.Product_ID = oi.Product_ID
+          JOIN orders o ON o.Order_ID = oi.Order_ID
+          WHERE (? = '' OR p.category = ? OR p.category LIKE ?)
+          GROUP BY p.category
+          ORDER BY total_sales DESC
+          `,
+          [effectiveCategory, effectiveCategory, `%${effectiveCategory}%`]
+        );
+        return res.json(rows);
+      }
+
+      case "high-value-customers": {
+        const filter = buildSearchFilter(searchBy, search, like, {
+          customerId: "c.customer_ID",
+          fallback: ["c.customer_ID", "c.customer_name", "c.segment"],
+        });
+
+        const [rows] = await pool.query(
+          `
+          SELECT
+            c.customer_ID,
+            c.customer_name,
+            c.segment,
+            t.order_count,
+            ROUND(t.total_sales, 2) AS total_sales,
+            ROUND(t.total_profit, 2) AS total_profit
+          FROM customer c
+          JOIN (
+            SELECT
+              o.customer_ID,
+              COUNT(DISTINCT o.Order_ID) AS order_count,
+              SUM(oi.Sales) AS total_sales,
+              SUM(oi.Profits) AS total_profit
+            FROM orders o
+            JOIN order_item oi ON oi.Order_ID = o.Order_ID
+            GROUP BY o.customer_ID
+          ) t ON t.customer_ID = c.customer_ID
+          WHERE t.total_sales > (
+            SELECT AVG(customer_total)
+            FROM (
+              SELECT SUM(oi2.Sales) AS customer_total
+              FROM orders o2
+              JOIN order_item oi2 ON oi2.Order_ID = o2.Order_ID
+              GROUP BY o2.customer_ID
+            ) avg_sub
+          )
+            AND ${filter.sql}
+          ORDER BY t.total_sales DESC
+          LIMIT ?
+          `,
+          [...filter.params, safeLimit]
+        );
+        return res.json(rows);
+      }
+
+      case "category-view": {
+        const effectiveCategory = searchBy === "category" && search ? search : category;
+        const [rows] = await pool.query(
+          `
+          SELECT *
+          FROM v_category_summary
+          WHERE (? = '' OR category = ? OR category LIKE ?)
+          ORDER BY total_sales DESC
+          `,
+          [effectiveCategory, effectiveCategory, `%${effectiveCategory}%`]
+        );
+        return res.json(rows);
+      }
+
+      case "order-lookup": {
+        const [resultSets] = await pool.query("CALL sp_get_order_details(?)", [search]);
+        const rows = Array.isArray(resultSets[0]) ? resultSets[0] : [];
+        return res.json(rows);
+      }
+
+      case "filtered-orders": {
+        const disc = Math.min(Math.max(Number(minDiscount) || 0.2, 0), 1);
+        const filter = buildSearchFilter(searchBy, search, like, {
+          customerId: "c.customer_ID",
+          orderId: "o.Order_ID",
+          category: "p.category",
+          fallback: ["o.Order_ID", "c.customer_ID", "c.customer_name"],
+        });
+
+        const [rows] = await pool.query(
+          `
+          SELECT
+            o.Order_ID,
+            DATE_FORMAT(o.Order_Date, '%Y-%m-%d') AS Order_Date,
+            c.customer_ID,
+            c.customer_name,
+            p.category,
+            p.sub_category,
+            oi.Quantities,
+            ROUND(oi.Sales, 2) AS Sales,
+            ROUND(oi.Discount * 100, 1) AS Discount_pct,
+            ROUND(oi.Profits, 2) AS Profits
+          FROM order_item oi
+          JOIN orders o ON o.Order_ID = oi.Order_ID
+          JOIN customer c ON c.customer_ID = o.customer_ID
+          JOIN product p ON p.Product_ID = oi.Product_ID
+          WHERE oi.Profits < 0
+            AND oi.Discount >= ?
+            AND (? = '' OR p.category = ?)
+            AND ${filter.sql}
+          ORDER BY oi.Profits ASC, oi.Sales DESC
+          LIMIT ?
+          `,
+          [disc, category, category, ...filter.params, safeLimit]
+        );
+        return res.json(rows);
+      }
+
+      default:
+        return res.status(400).json({ error: "Unknown query type." });
+    }
+  } catch (err) {
+    return res.status(500).json({ error: err.message });
+  }
+});
+
+app.listen(PORT, () => {
+  console.log(`Server listening on port ${PORT}`);
+});
