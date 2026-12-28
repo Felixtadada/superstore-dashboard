@@ -8,9 +8,6 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-const publicDir = path.join(__dirname, "../public");
-app.use(express.static(publicDir));
-
 const pool = mysql.createPool({
   host: process.env.DB_HOST,
   port: Number(process.env.DB_PORT || 3306),
@@ -47,17 +44,14 @@ app.get("/api/summary", async (req, res) => {
   }
 });
 
-// Keep API routes above this so they aren't shadowed
-app.get("/", (req, res) => {
+// Serve static files and dashboard HTML after all /api routes
+app.use(express.static(__dirname));
+
+app.get(["/", "/main.html"], (req, res) => {
   res.sendFile(path.join(__dirname, "main.html"));
 });
 
 const PORT = Number(process.env.PORT || 8080);
 app.listen(PORT, () => {
   console.log(`Server listening on ${PORT}`);
-});
-app.use(express.static(__dirname));
-
-app.get(["/", "/main.html"], (req, res) => {
-  res.sendFile(path.join(__dirname, "main.html"));
 });
