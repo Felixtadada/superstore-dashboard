@@ -6,8 +6,9 @@
   <title>Superstore Dashboard</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --surface: #1e293b;
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
       --border: #334155;
       --text: #f8fafc;
       --muted: #94a3b8;
@@ -18,49 +19,46 @@
 
     * {
       box-sizing: border-box;
-      margin: 0;
-      padding: 0;
     }
 
     body {
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      min-height: 100vh;
-      padding: 2rem 1.5rem;
+      padding: 1.5rem;
     }
 
     .container {
-      max-width: 1160px;
+      max-width: 1280px;
       margin: 0 auto;
     }
 
-    header {
+    .header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
       gap: 1rem;
-      margin-bottom: 2rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
     }
 
-    h1 {
-      font-size: 1.75rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
+    .header h1 {
+      margin: 0;
+      font-size: 1.65rem;
     }
 
-    .subtitle {
+    .header p {
+      margin: 0.25rem 0 0;
       color: var(--muted);
-      font-size: 0.95rem;
-      margin-top: 0.25rem;
+      font-size: 0.92rem;
     }
 
     .status-badge {
       display: inline-flex;
       align-items: center;
       gap: 0.5rem;
-      padding: 0.45rem 0.9rem;
+      padding: 0.45rem 0.85rem;
       border-radius: 999px;
       background: var(--surface);
       border: 1px solid var(--border);
@@ -68,26 +66,25 @@
       color: var(--muted);
     }
 
-    .status-dot {
+    .dot {
       width: 8px;
       height: 8px;
       border-radius: 50%;
-      background: var(--muted);
-    }
-
-    .status-dot.online {
-      background: var(--green);
-      box-shadow: 0 0 8px rgba(34, 197, 94, 0.6);
-    }
-
-    .status-dot.offline {
       background: var(--red);
+    }
+
+    .status-badge.connected .dot {
+      background: var(--green);
+    }
+
+    .status-badge.connected {
+      color: var(--text);
     }
 
     .kpi-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 1.25rem;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 1rem;
       margin-bottom: 1.5rem;
     }
 
@@ -95,383 +92,304 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 1.5rem;
+      padding: 1.15rem 1.25rem;
     }
 
-    .card-label {
-      font-size: 0.82rem;
+    .kpi-label {
+      font-size: 0.75rem;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
       color: var(--muted);
-      margin-bottom: 0.65rem;
     }
 
-    .card-value {
-      font-size: 1.85rem;
+    .kpi-value {
+      font-size: 1.65rem;
       font-weight: 700;
-      letter-spacing: -0.02em;
-      color: var(--text);
+      margin: 0.45rem 0 0.25rem;
     }
 
-    .card-value.accent { color: var(--accent); }
-    .card-value.profit { color: var(--green); }
-
-    .card-note {
-      margin-top: 0.45rem;
-      font-size: 0.85rem;
+    .kpi-sub {
+      font-size: 0.84rem;
       color: var(--muted);
     }
 
-    .toolbar {
+    .panel-top {
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 0.75rem;
+      align-items: flex-start;
+      gap: 1rem;
       margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      font-size: 0.8rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .panel-desc {
+      margin: 0.25rem 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
     }
 
     .controls {
       display: grid;
-      grid-template-columns: 2fr 1.4fr repeat(3, minmax(120px, 1fr)) auto;
-      gap: 0.75rem;
-      margin-bottom: 1.25rem;
+      grid-template-columns: 230px minmax(260px, 1.4fr) 155px 155px 165px auto;
+      gap: 0.65rem;
+      align-items: stretch;
     }
 
-    @media (max-width: 960px) {
-      .controls {
-        grid-template-columns: 1fr 1fr;
-      }
-    }
-
-    input, select, button {
-      border-radius: 8px;
-      font-size: 0.9rem;
-      padding: 0.6rem 0.8rem;
-    }
-
-    input, select {
-      background: var(--bg);
-      color: var(--text);
+    select,
+    input,
+    button {
+      height: 42px;
+      border-radius: 9px;
       border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 0 0.75rem;
+      font-size: 0.9rem;
       outline: none;
     }
 
-    input:focus, select:focus {
+    select:focus,
+    input:focus {
       border-color: var(--accent);
     }
 
     button {
-      background: var(--accent);
-      color: #0f172a;
-      border: none;
-      font-weight: 600;
       cursor: pointer;
-      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #062033;
+      border-color: var(--accent);
+      padding: 0 1.15rem;
     }
 
     button.secondary {
-      background: transparent;
+      background: var(--surface-2);
       color: var(--text);
-      border: 1px solid var(--border);
     }
 
-    button:hover {
-      opacity: 0.92;
+    .search-wrap {
+      position: relative;
+      min-width: 0;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 0.4rem;
+      height: 42px;
+    }
+
+    .search-row select {
+      max-width: 135px;
+      flex-shrink: 0;
+    }
+
+    .search-row input {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .suggest-box {
+      display: none;
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      max-height: 230px;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      z-index: 40;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5);
+    }
+
+    .suggest-item {
+      padding: 0.58rem 0.8rem;
+      font-size: 0.86rem;
+      color: var(--text);
+      cursor: pointer;
+      border-bottom: 1px solid rgba(51, 65, 85, 0.45);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .suggest-item:last-child {
+      border-bottom: none;
+    }
+
+    .suggest-item:hover {
+      background: rgba(56, 189, 248, 0.16);
+    }
+
+    .sub-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      margin-top: 0.85rem;
+      flex-wrap: wrap;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+
+    .discount-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .discount-wrap input {
+      width: 84px;
+      height: 34px;
+    }
+
+    .error-banner {
+      display: none;
+      margin-top: 0.9rem;
+      padding: 0.8rem 1rem;
+      border-radius: 9px;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+      font-size: 0.9rem;
     }
 
     .table-wrap {
+      margin-top: 1rem;
       overflow-x: auto;
       border: 1px solid var(--border);
       border-radius: 10px;
-      background: var(--bg);
+      display: none;
     }
 
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.87rem;
+      font-size: 0.88rem;
     }
 
-    th, td {
-      text-align: left;
+    th,
+    td {
       padding: 0.65rem 0.8rem;
       border-bottom: 1px solid rgba(51, 65, 85, 0.55);
+      text-align: left;
       white-space: nowrap;
     }
 
     th {
+      background: var(--surface-2);
       color: var(--muted);
       font-size: 0.78rem;
       text-transform: uppercase;
       letter-spacing: 0.04em;
-      background: rgba(30, 41, 59, 0.7);
+      position: sticky;
+      top: 0;
     }
 
-    .error-banner {
-      display: none;
-      margin-top: 1rem;
-      padding: 0.9rem 1.1rem;
-      border-radius: 10px;
-      background: rgba(239, 68, 68, 0.12);
-      border: 1px solid rgba(239, 68, 68, 0.4);
-      color: #fca5a5;
-      font-size: 0.9rem;
+    tbody tr:hover {
+      background: rgba(148, 163, 184, 0.08);
     }
 
-    .meta-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 0.6rem;
-      font-size: 0.84rem;
-      color: var(--muted);
+    @media (max-width: 1050px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .controls {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .kpi-grid,
+      .controls {
+        grid-template-columns: 1fr;
+      }
     }
   </style>
 </head>
 <body>
   <div class="container">
-    <header>
+    <div class="header">
       <div>
         <h1>Superstore Dashboard</h1>
-        <p class="subtitle">Live MySQL summary &amp; interactive business queries</p>
+        <p>Live MySQL summary &amp; interactive business queries</p>
       </div>
-      <div class="status-badge">
-        <span id="statusDot" class="status-dot"></span>
-        <span id="statusText">Checking API...</span>
+      <div id="statusBadge" class="status-badge">
+        <span class="dot"></span>
+        <span id="statusText">Disconnected</span>
       </div>
-    </header>
+    </div>
 
-    <section class="kpi-grid">
+    <div class="kpi-grid">
       <div class="card">
-        <div class="card-label">Total Sales</div>
-        <div class="card-value accent" id="totalSales">—</div>
-        <div class="card-note">Gross revenue across all orders</div>
+        <div class="kpi-label">Total Sales</div>
+        <div id="kpiSales" class="kpi-value">—</div>
+        <div class="kpi-sub">Gross revenue across all orders</div>
       </div>
-
       <div class="card">
-        <div class="card-label">Total Profits</div>
-        <div class="card-value profit" id="totalProfits">—</div>
-        <div class="card-note" id="profitMargin">Margin: —</div>
+        <div class="kpi-label">Total Profits</div>
+        <div id="kpiProfits" class="kpi-value">—</div>
+        <div id="kpiMargin" class="kpi-sub">Margin: —</div>
       </div>
-
       <div class="card">
-        <div class="card-label">Total Orders</div>
-        <div class="card-value" id="totalOrders">—</div>
-        <div class="card-note">Distinct order IDs</div>
+        <div class="kpi-label">Total Orders</div>
+        <div id="kpiOrders" class="kpi-value">—</div>
+        <div class="kpi-sub">Distinct order IDs</div>
       </div>
-
       <div class="card">
-        <div class="card-label">Units Sold</div>
-        <div class="card-value" id="totalQuantities">—</div>
-        <div class="card-note">Total item quantities</div>
+        <div class="kpi-label">Units Sold</div>
+        <div id="kpiUnits" class="kpi-value">—</div>
+        <div class="kpi-sub">Total item quantities</div>
       </div>
-    </section>
+    </div>
 
-    <section class="card">
-      <div class="toolbar">
+    <div class="card">
+      <div class="panel-top">
         <div>
-          <div class="card-label" style="margin-bottom:0.2rem;">Explore Data</div>
-          <div class="card-note" id="queryDesc" style="margin-top:0;">Customer order statistics within a selected date range.</div>
+          <div class="panel-title">Explore Data</div>
+          <p id="queryDesc" class="panel-desc">
+            Customer order totals and profit over a date range.
+          </p>
         </div>
-        <button id="refreshBtn" class="secondary" type="button">Refresh KPIs</button>
+        <button id="refreshKpisBtn" class="secondary" type="button">Refresh KPIs</button>
       </div>
 
       <div class="controls">
         <select id="queryType" aria-label="Query type">
           <option value="customer-orders">1. Customer Orders (Date Range)</option>
           <option value="top-products">2. Top-Selling Products</option>
-          <option value="order-details">3. Order Details (Join)</option>
-          <option value="category-sales">4. Sales by Category</option>
+          <option value="order-details">3. Order Details (Multi-Join)</option>
+          <option value="category-sales">4. Category Sales &amp; Margin</option>
           <option value="high-value-customers">5. High-Value Customers</option>
           <option value="category-view">6. Category Summary View</option>
           <option value="order-lookup">7. Order Lookup (Procedure)</option>
-          <option value="filtered-orders">8. Filtered &amp; Sorted Orders</option>
+          <option value="filtered-orders">8. Unprofitable Discounted Orders</option>
         </select>
 
-        <input id="searchInput" type="text" placeholder="Customer, Order ID, product, or region..." />
-        <input id="startDate" type="date" title="Start date" />
-        <input id="endDate" type="date" title="End date" />
-        <select id="categoryFilter" title="Category">
-          <option value="">All Categories</option>
-          <option value="Furniture">Furniture</option>
-          <option value="Office Supplies">Office Supplies</option>
-          <option value="Technology">Technology</option>
-        </select>
-        <button id="runBtn" type="button">Search</button>
-      </div>
-
-      <div class="meta-row">
-        <span id="resultCount">Ready</span>
-        <span id="extraHint">Min discount (for #8): <input id="minDiscount" type="number" step="0.05" min="0" max="1" value="0.2" style="width:74px; padding:0.25rem 0.4rem; margin-left:0.35rem;" /></span>
-      </div>
-
-      <div class="table-wrap">
-        <table id="resultsTable">
-          <thead></thead>
-          <tbody></tbody>
-        </table>
-      </div>
-
-      <div id="errorBanner" class="error-banner"></div>
-    </section>
-  </div>
-
-  <script>
-    const fmtCurrency = (value) =>
-      new Intl.NumberFormat("en-US", {
-        style: "currency",
-        currency: "USD",
-        maximumFractionDigits: 2,
-      }).format(Number(value) || 0);
-
-    const fmtNumber = (value) =>
-      new Intl.NumberFormat("en-US").format(Number(value) || 0);
-
-    const QUERY_META = {
-      "customer-orders": {
-        desc: "Customer order statistics within a time range.",
-        placeholder: "Filter by customer name or segment...",
-      },
-      "top-products": {
-        desc: "Top-selling product ranking using CTE and DENSE_RANK.",
-        placeholder: "Filter by product, sub-category, or category...",
-      },
-      "order-details": {
-        desc: "Multi-table join of orders, customers, locations, and products.",
-        placeholder: "Search Order ID, customer, city, or region...",
-      },
-      "category-sales": {
-        desc: "Aggregate sales, profit, discount, and margin by category.",
-        placeholder: "Optional keyword (unused for category totals)...",
-      },
-      "high-value-customers": {
-        desc: "Subquery finding customers above average total spend.",
-        placeholder: "Filter by customer name or segment...",
-      },
-      "category-view": {
-        desc: "Reads from the database view for category statistics.",
-        placeholder: "Optional category filter...",
-      },
-      "order-lookup": {
-        desc: "Exact Order ID lookup backed by the order details stored procedure.",
-        placeholder: "Enter exact Order ID (e.g. CA-2016-152156)...",
-      },
-      "filtered-orders": {
-        desc: "Loss-making orders filtered by category, discount threshold, and sorting.",
-        placeholder: "Filter by Order ID or customer...",
-      },
-    };
-
-    async function loadSummary() {
-      const statusDot = document.getElementById("statusDot");
-      const statusText = document.getElementById("statusText");
-      const errorBanner = document.getElementById("errorBanner");
-
-      try {
-        const [healthRes, summaryRes] = await Promise.all([
-          fetch("/api/health", { cache: "no-store" }),
-          fetch("/api/summary", { cache: "no-store" }),
-        ]);
-
-        if (!healthRes.ok || !summaryRes.ok) {
-          throw new Error("Summary API returned an error.");
-        }
-
-        const health = await healthRes.json();
-        const data = await summaryRes.json();
-
-        const online = Boolean(health.ok);
-        statusDot.className = `status-dot ${online ? "online" : "offline"}`;
-        statusText.textContent = online ? "Database Connected" : "Database Issue";
-
-        const sales = Number(data.total_sales) || 0;
-        const profits = Number(data.total_profits) || 0;
-        const margin = sales > 0 ? ((profits / sales) * 100).toFixed(1) : "0.0";
-
-        document.getElementById("totalSales").textContent = fmtCurrency(sales);
-        document.getElementById("totalProfits").textContent = fmtCurrency(profits);
-        document.getElementById("profitMargin").textContent = `Profit margin: ${margin}%`;
-        document.getElementById("totalOrders").textContent = fmtNumber(data.total_orders);
-        document.getElementById("totalQuantities").textContent = fmtNumber(data.total_quantities);
-      } catch (err) {
-        statusDot.className = "status-dot offline";
-        statusText.textContent = "Disconnected";
-        errorBanner.textContent = err.message;
-        errorBanner.style.display = "block";
-      }
-    }
-
-    function syncQueryUI() {
-      const type = document.getElementById("queryType").value;
-      const meta = QUERY_META[type];
-      document.getElementById("queryDesc").textContent = meta.desc;
-      document.getElementById("searchInput").placeholder = meta.placeholder;
-    }
-
-    async function runSearch() {
-      const errorBanner = document.getElementById("errorBanner");
-      const resultCount = document.getElementById("resultCount");
-      const thead = document.querySelector("#resultsTable thead");
-      const tbody = document.querySelector("#resultsTable tbody");
-
-      errorBanner.style.display = "none";
-      resultCount.textContent = "Loading...";
-
-      const params = new URLSearchParams({
-        type: document.getElementById("queryType").value,
-        q: document.getElementById("searchInput").value.trim(),
-        startDate: document.getElementById("startDate").value,
-        endDate: document.getElementById("endDate").value,
-        category: document.getElementById("categoryFilter").value,
-        minDiscount: document.getElementById("minDiscount").value || "0.2",
-        limit: "50",
-      });
-
-      try {
-        const res = await fetch(`/api/queries?${params.toString()}`, { cache: "no-store" });
-        const payload = await res.json();
-        if (!res.ok) {
-          throw new Error(payload.error || "Query failed.");
-        }
-
-        const rows = Array.isArray(payload) ? payload : payload.rows || [];
-        resultCount.textContent = `${rows.length} row(s)`;
-
-        if (!rows.length) {
-          thead.innerHTML = "";
-          tbody.innerHTML = `<tr><td style="color:var(--muted);">No matching records.</td></tr>`;
-          return;
-        }
-
-        const cols = Object.keys(rows[0]);
-        thead.innerHTML = `<tr>${cols.map((c) => `<th>${c}</th>`).join("")}</tr>`;
-        tbody.innerHTML = rows
-          .map((row) => `<tr>${cols.map((c) => `<td>${row[c] ?? ""}</td>`).join("")}</tr>`)
-          .join("");
-      } catch (err) {
-        resultCount.textContent = "Error";
-        errorBanner.textContent = err.message;
-        errorBanner.style.display = "block";
-      }
-    }
-
-    document.getElementById("queryType").addEventListener("change", () => {
-      syncQueryUI();
-      runSearch();
-    });
-    document.getElementById("runBtn").addEventListener("click", runSearch);
-    document.getElementById("searchInput").addEventListener("keydown", (e) => {
-      if (e.key === "Enter") runSearch();
-    });
-    document.getElementById("refreshBtn").addEventListener("click", () => {
-      loadSummary();
-      runSearch();
-    });
-
-    syncQueryUI();
-    loadSummary();
-    runSearch();
-  </script>
-</body>
-</html>
+        <div class="search-wrap">
+          <div class="search-row">
+            <select id="searchBy" aria-label="Search field">
+              <option value="all">All fields</option>
+              <option value="customer_id">Customer ID</option>
+              <option value="order_id">Order ID</option>
+              <option value="category">Category</option>
+            </select>
+            <input
+              id="searchInput"
+              type="text"
+              autocomplete="off"
+              placeholder="Click or type to browse options..."
+            />
+          </div>
+          <div id="suggestBox" class="suggest-box" role
