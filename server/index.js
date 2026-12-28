@@ -1,3 +1,50 @@
+const path = require("path");
+const express = require("express");
+const mysql = require("mysql2/promise");
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+const pool = mysql.createPool({
+  host: process.env.MYSQLHOST || process.env.DB_HOST || "127.0.0.1",
+  port: Number(process.env.MYSQLPORT || process.env.DB_PORT || 3306),
+  user: process.env.MYSQLUSER || process.env.DB_USER || "root",
+  password: process.env.MYSQLPASSWORD || process.env.DB_PASSWORD || "",
+  database: process.env.MYSQLDATABASE || process.env.DB_NAME || "superstore",
+  waitForConnections: true,
+  connectionLimit: 10,
+});
+
+app.get("/", (_req, res) => {
+  res.sendFile(path.join(__dirname, "main.html"));
+});
+
+app.get("/api/health", async (_req, res) => {
+  try {
+    await pool.query("SELECT 1");
+    res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+app.get("/api/summary", async (_req, res) => {
+  try {
+    const [[rows]] = await pool.query(`
+      SELECT
+        COUNT(DISTINCT o.Order_ID) AS total_orders,
+        COALESCE(SUM(oi.Sales), 0) AS total_sales,
+        COALESCE(SUM(oi.Quantities), 0) AS total_quantities,
+        COALESCE(SUM(oi.Profits), 0) AS total_profits
+      FROM Orders o
+      LEFT JOIN Order_item oi ON oi.Order_ID = o.Order_ID
+    `);
+    res.json(rows);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // 1. Top-selling products (CTE + DENSE_RANK)
 app.get("/api/task4/top-products", async (req, res) => {
   try {
@@ -176,4 +223,8 @@ app.get("/api/task4/losses", async (req, res) => {
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
+});
+
+app.listen(PORT, () => {
+  console.log(`Server listening on port ${PORT}`);
 });
